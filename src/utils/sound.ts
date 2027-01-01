@@ -132,7 +132,12 @@ export function playChime(
 }
 
 export function triggerHaptic(kind: 'light' | 'medium' | 'success', enabled: boolean) {
-  if (!enabled || typeof navigator === 'undefined' || !('vibrate' in navigator)) return
+  if (!enabled) return
+  if (isNativeApp()) {
+    triggerNativeHaptic(kind)
+    return
+  }
+  if (typeof navigator === 'undefined' || !('vibrate' in navigator)) return
   try {
     if (kind === 'light') navigator.vibrate(12)
     else if (kind === 'medium') navigator.vibrate(25)
@@ -143,6 +148,7 @@ export function triggerHaptic(kind: 'light' | 'medium' | 'success', enabled: boo
 }
 
 import { getAlarmWavUrl } from './calendarAlarm'
+import { isNativeApp, triggerNativeHaptic } from './nativeBridge'
 
 let alarmInterval: number | null = null
 let alarmAudioEl: HTMLAudioElement | null = null

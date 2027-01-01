@@ -21,6 +21,7 @@ import type {
   VacationRange,
 } from '../types/tracky'
 import { isHabitScheduledOn, toDateKey } from '../utils/date'
+import { syncNativeScheduledNotifications } from '../utils/nativeBridge'
 import {
   getNotificationPermission,
   registerServiceWorker,
@@ -270,6 +271,11 @@ export function TrackyProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     registerServiceWorker()
   }, [])
+
+  // Sync true native iOS/Android repeating local notifications when running as .ipa/.apk
+  useEffect(() => {
+    syncNativeScheduledNotifications(state.contract, state.habits)
+  }, [state.contract, state.habits])
 
   // Daily 7:00 AM Contract Reminder foreground scheduler
   useEffect(() => {

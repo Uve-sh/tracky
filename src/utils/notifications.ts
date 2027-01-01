@@ -1,5 +1,10 @@
 import { CONTRACT_REMINDER_MESSAGE } from '../data/templates'
 import { toDateKey } from './date'
+import {
+  isNativeApp,
+  requestNativeNotificationPermission,
+  sendNativeTestNotification,
+} from './nativeBridge'
 
 export function isNotificationSupported(): boolean {
   return typeof window !== 'undefined' && 'Notification' in window
@@ -33,6 +38,9 @@ export async function registerServiceWorker(): Promise<ServiceWorkerRegistration
 }
 
 export async function requestNotificationPermission(): Promise<NotificationPermission | 'unsupported'> {
+  if (isNativeApp()) {
+    return requestNativeNotificationPermission()
+  }
   if (!isNotificationSupported()) return 'unsupported'
   try {
     const result = await Notification.requestPermission()
@@ -47,6 +55,9 @@ export async function showTrackyNotification(
   body: string,
   tag = 'tracky-contract-reminder',
 ): Promise<boolean> {
+  if (isNativeApp()) {
+    return sendNativeTestNotification(body)
+  }
   if (!isNotificationSupported() || Notification.permission !== 'granted') {
     return false
   }

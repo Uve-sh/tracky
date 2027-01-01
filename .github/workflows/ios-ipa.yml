@@ -1,0 +1,93 @@
+name: Build Unsigned iOS IPA (AltStore / SideStore)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Tracky web bundle
+        run: npm run build
+
+      - name: Add and sync Capacitor iOS project
+        run: |
+          if [ ! -d "ios" ]; then
+            npx cap add ios
+          fi
+          npx cap sync ios
+
+      - name: Configure iOS app display name and permissions
+        run: |
+          PLIST="ios/App/App/Info.plist"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Tracky" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string Tracky" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :UIUserInterfaceStyle Dark" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :UIUserInterfaceStyle string Dark" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :NSUserNotificationUsageDescription Tracky sends your daily 7:00 AM contract reminder and task alarms." "$PLIST" || /usr/libexec/PlistBuddy -c "Add :NSUserNotificationUsageDescription string Tracky sends your daily 7:00 AM contract reminder and task alarms." "$PLIST"
+
+      - name: Copy app icon into iOS Assets
+        run: |
+          ICON_SRC="public/icons/icon-512.png"
+          ICON_DIR="ios/App/App/Assets.xcassets/AppIcon.appiconset"
+          if [ -f "$ICON_SRC" ] && [ -d "$ICON_DIR" ]; then
+            sips -z 1024 1024 "$ICON_SRC" --out "$ICON_DIR/AppIcon-512@2x.png" || true
+          fi
+
+      - name: Build unsigned Release archive (Xcode)
+        run: |
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            ONLY_ACTIVE_ARCH=NO \
+            build
+
+      - name: Package Tracky.ipa for AltStore / SideStore
+        run: |
+          mkdir -p build/Payload
+          cp -R build/DerivedData/Build/Products/Release-iphoneos/App.app build/Payload/
+          cd build
+          zip -r -9 Tracky.ipa Payload
+          ls -lh Tracky.ipa
+
+      - name: Upload Tracky.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tracky-iOS-IPA
+          path: build/Tracky.ipa
+          retention-days: 30
+
+      - name: Publish latest Tracky.ipa Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-ios
+          name: Tracky iOS (.ipa for AltStore / SideStore)
+          body: |
+            Download **Tracky.ipa** directly on your iPhone and open it in **SideStore** or **AltStore** to sign and install natively with your free Apple ID.
+
+            Includes real on-device native iOS notifications for your **7:00 AM contract** and **every habit's clock reminder**, plus Traxi AI, editable contract, priority badges, and achievement card sharing.
+          files: build/Tracky.ipa
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -13,6 +13,7 @@ import { BRAND_ASSETS } from './config/brandAssets'
 import { TrackyProvider, useTracky } from './state/store'
 import type { AppTab } from './types/tracky'
 import { getOverallDailyStreak, isHabitScheduledOn, toDateKey } from './utils/date'
+import { unlockAudioOnGesture } from './utils/sound'
 
 function TrackyShell() {
   const {
@@ -37,7 +38,10 @@ function TrackyShell() {
   ]
 
   return (
-    <div className="min-h-dvh w-full flex items-center justify-center md:py-6">
+    <div
+      className="min-h-dvh w-full flex items-center justify-center md:py-6"
+      onPointerDown={() => unlockAudioOnGesture()}
+    >
       <div className="w-full h-dvh md:h-[min(860px,calc(100dvh-48px))] md:max-w-[430px] md:rounded-[44px] md:border md:border-white/12 md:shadow-[0_30px_90px_-15px_rgba(0,0,0,0.9)] bg-black flex flex-col relative overflow-hidden">
         {!state.onboarding.completed ? (
           <OnboardingFlow />

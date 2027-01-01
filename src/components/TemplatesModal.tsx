@@ -3,6 +3,7 @@ import { AlarmClock, Bell, ChevronRight, Heart, Hand, ListTodo, Search, Sparkles
 import { EMOJI_CHOICES, HABIT_COLOR_LIST, HABIT_TEMPLATES } from '../data/templates'
 import { useTracky } from '../state/store'
 import type { Habit, HabitColorId, HabitKind, HabitMetric, HabitPriority, HabitTemplate } from '../types/tracky'
+import { exportHabitSystemAlarm } from '../utils/calendarAlarm'
 import { toDateKey } from '../utils/date'
 
 interface TemplatesModalProps {
@@ -550,31 +551,67 @@ export function TemplatesModal({ onClose, editingHabit = null }: TemplatesModalP
                   </button>
 
                   {reminderAsAlarm && (
+                    <div className="space-y-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          triggerTestAlarm({
+                            id: editingHabit?.id || 'preview_alarm',
+                            name: name.trim() || 'Sample Task',
+                            emoji,
+                            kind,
+                            metric,
+                            color,
+                            target: Number(target) || 1,
+                            step: Number(step) || 1,
+                            unit,
+                            scheduleDays,
+                            priority,
+                            reminderEnabled: true,
+                            reminderTime,
+                            reminderAsAlarm: true,
+                            createdAt: toDateKey(),
+                            order: 0,
+                          })
+                        }
+                        className="w-full h-9 rounded-full bg-amber-500/20 border border-amber-400/35 text-xs font-bold text-amber-300 active:scale-95 transition"
+                      >
+                        ⏰ Preview In-App Alarm (Unmute iPhone)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          exportHabitSystemAlarm({
+                            id: editingHabit?.id || `habit_${Date.now()}`,
+                            name: name.trim() || 'Tracky Habit',
+                            emoji,
+                            reminderTime,
+                            scheduleDays,
+                            priority,
+                          })
+                        }
+                        className="w-full h-9 rounded-full bg-sky-500/20 border border-sky-400/35 text-xs font-bold text-sky-300 active:scale-95 transition"
+                      >
+                        📅 Add Real iPhone System Alert (.ics)
+                      </button>
+                    </div>
+                  )}
+                  {!reminderAsAlarm && (
                     <button
                       type="button"
                       onClick={() =>
-                        triggerTestAlarm({
-                          id: editingHabit?.id || 'preview_alarm',
-                          name: name.trim() || 'Sample Task',
+                        exportHabitSystemAlarm({
+                          id: editingHabit?.id || `habit_${Date.now()}`,
+                          name: name.trim() || 'Tracky Habit',
                           emoji,
-                          kind,
-                          metric,
-                          color,
-                          target: Number(target) || 1,
-                          step: Number(step) || 1,
-                          unit,
+                          reminderTime,
                           scheduleDays,
                           priority,
-                          reminderEnabled: true,
-                          reminderTime,
-                          reminderAsAlarm: true,
-                          createdAt: toDateKey(),
-                          order: 0,
                         })
                       }
-                      className="w-full h-9 rounded-full bg-amber-500/20 border border-amber-400/35 text-xs font-bold text-amber-300 active:scale-95 transition"
+                      className="w-full h-9 rounded-full bg-sky-500/20 border border-sky-400/35 text-xs font-bold text-sky-300 active:scale-95 transition"
                     >
-                      ⏰ Preview Alarm Ring
+                      📅 Add Real iPhone System Alert (.ics)
                     </button>
                   )}
                 </div>

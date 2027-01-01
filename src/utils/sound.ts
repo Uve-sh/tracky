@@ -142,10 +142,43 @@ export function triggerHaptic(kind: 'light' | 'medium' | 'success', enabled: boo
   }
 }
 
+import { getAlarmWavUrl } from './calendarAlarm'
+
 let alarmInterval: number | null = null
+let alarmAudioEl: HTMLAudioElement | null = null
+
+export function unlockAudioOnGesture() {
+  try {
+    getAudioChain()
+    if (!alarmAudioEl && typeof Audio !== 'undefined') {
+      alarmAudioEl = new Audio(getAlarmWavUrl())
+      alarmAudioEl.loop = true
+      alarmAudioEl.preload = 'auto'
+    }
+  } catch {
+    // ignore
+  }
+}
 
 export function startAlarmSound(volume = 1.0) {
   stopAlarmSound()
+  // 1. Reliable HTML5 <audio> WAV loop (works much better on iOS Safari!)
+  try {
+    if (!alarmAudioEl && typeof Audio !== 'undefined') {
+      alarmAudioEl = new Audio(getAlarmWavUrl())
+      alarmAudioEl.loop = true
+      alarmAudioEl.preload = 'auto'
+    }
+    if (alarmAudioEl) {
+      alarmAudioEl.volume = Math.max(0.4, Math.min(1.0, volume))
+      alarmAudioEl.currentTime = 0
+      alarmAudioEl.play().catch(() => {})
+    }
+  } catch {
+    // fallback to Web Audio below
+  }
+
+  // 2. Companion Web Audio ring + vibration
   const ring = () => {
     try {
       const chain = getAudioChain()
@@ -178,6 +211,14 @@ export function startAlarmSound(volume = 1.0) {
 }
 
 export function stopAlarmSound() {
+  if (alarmAudioEl) {
+    try {
+      alarmAudioEl.pause()
+      alarmAudioEl.currentTime = 0
+    } catch {
+      // ignore
+    }
+  }
   if (alarmInterval !== null) {
     window.clearInterval(alarmInterval)
     alarmInterval = null

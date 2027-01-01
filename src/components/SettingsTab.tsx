@@ -28,6 +28,7 @@ import { ACCENT_PRESETS, CONTRACT_REMINDER_MESSAGE } from '../data/templates'
 import { useTracky } from '../state/store'
 import type { AppTab } from '../types/tracky'
 import { getBestStreak, toDateKey } from '../utils/date'
+import { exportContractSystemAlarm } from '../utils/calendarAlarm'
 import { playChime } from '../utils/sound'
 import {
   getNextReminderCountdown,
@@ -545,6 +546,20 @@ export function SettingsTab({ onNavigateTab }: { onNavigateTab: (tab: AppTab) =>
                     style={{ backgroundColor: 'var(--accent)' }}
                   >
                     Send Test 7:00 AM Notification
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      exportContractSystemAlarm(
+                        state.contract.dailyReminderTime,
+                        state.contract.dailyReminderMessage || CONTRACT_REMINDER_MESSAGE,
+                      )
+                      showToast('Opening iPhone System Alert (.ics)...', 'success')
+                    }}
+                    className="w-full h-11 rounded-full bg-sky-500/20 border border-sky-400/35 font-bold text-sm text-sky-300 active:scale-[0.98] transition"
+                  >
+                    📅 Add Real 7:00 AM iPhone System Alert (.ics)
                   </button>
 
                   <p className="text-[11.5px] leading-relaxed text-white/45">
